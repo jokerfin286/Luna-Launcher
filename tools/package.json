@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "lucide-static": "1.96.0",
+    "playwright-core": "1.66.1"
+  },
+  "name": "luna-dev-tools",
+  "private": true,
+  "scripts": {
+    "test": "node layout.cjs"
+  }
+}

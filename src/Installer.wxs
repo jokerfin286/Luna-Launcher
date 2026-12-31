@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Luna Launcher" Language="1049" Codepage="1251"
+           Version="$(var.Version)" Manufacturer="Luna Launcher"
+           UpgradeCode="D3958C57-BA49-4397-8913-EAF746310C8F">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64" SummaryCodepage="1251"/>
+    <MajorUpgrade DowngradeErrorMessage="Уже установлена более новая версия Luna Launcher."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Condition Message="Для Luna Launcher требуется 64-разрядная Windows 10 или новее.">Installed OR VersionNT64</Condition>
+    <Icon Id="Luna.ico" SourceFile="$(var.Cache)\Luna.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Luna.ico"/>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR"/>
+    <UI>
+      <UIRef Id="WixUI_InstallDir"/>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="6">NOT Installed</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="6">1</Publish>
+    </UI>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder"/>
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserPrograms" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="Luna Launcher">
+            <Component Id="Application" Guid="4912859E-3623-400C-A228-EA2B41AEEE8C" Win64="yes">
+              <File Id="Launcher" Source="$(var.Output)\Luna.exe"/>
+              <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Luna Launcher"
+                        Target="[#Launcher]" WorkingDirectory="INSTALLDIR" Icon="Luna.ico"/>
+              <RemoveFolder Id="RemoveApp" Directory="INSTALLDIR" On="uninstall"/>
+              <RemoveFolder Id="RemoveEmptyPrograms" Directory="UserPrograms" On="uninstall"/>
+              <RegistryValue Root="HKCU" Key="Software\LunaLauncher\Setup" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+            </Component>
+            <Directory Id="Licenses" Name="licenses">
+              <Component Id="Notices" Guid="5F3587BD-8984-439A-8F29-872734EFAE77" Win64="yes">
+                <File Source="$(var.Root)\licenses\Lucide.txt"/>
+                <File Source="$(var.Root)\licenses\Manrope.txt"/>
+                <File Source="$(var.Root)\licenses\PortableMC.txt"/>
+                <File Source="$(var.Root)\licenses\PortableMC-Readme.txt"/>
+                <File Source="$(var.Root)\licenses\WebView2-Notice.txt"/>
+                <File Source="$(var.Root)\licenses\WebView2.txt"/>
+                <RemoveFolder Id="RemoveLicenses" On="uninstall"/>
+                <RegistryValue Root="HKCU" Key="Software\LunaLauncher\Setup" Name="Licenses" Type="integer" Value="1" KeyPath="yes"/>
+              </Component>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Luna" Title="Luna Launcher" Level="1">
+      <ComponentRef Id="Application"/>
+      <ComponentRef Id="Notices"/>
+    </Feature>
+  </Product>
+</Wix>
