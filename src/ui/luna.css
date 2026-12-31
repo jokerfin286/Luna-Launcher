@@ -13,16 +13,13 @@
 @keyframes launchIn{0%{letter-spacing:7px}100%{letter-spacing:-.7px}}
 #top nav{gap:3px}
 .nav{padding:0 12px;font-size:13px;gap:7px;position:relative}
-.nav[aria-current]:after{content:"";position:absolute;bottom:0;left:28%;right:28%;height:2px;background:var(--accent);border-radius:8px;animation:stretch .3s ease-out}
 @keyframes stretch{from{transform:scaleX(.1)}}
 #sidebar{background:linear-gradient(155deg,rgba(26,23,48,.85),rgba(14,14,32,.78))}
 .sideLabel{flex-shrink:0;height:29px;margin:0 6px 9px;padding:0 5px}
 .sideLabel span{display:flex;align-items:center;gap:4px;padding-right:3px}
 .sideLabel .icon{width:13px}
 .sideFoot button{height:38px}
-.profile.current .block,.item{animation:float 5.3s ease-in-out infinite alternate}
-.shortcut:nth-child(2) .item{animation-delay:-2.5s}
-.shortcut:nth-child(3) .item{animation-delay:-1.3s}
+.profile.current .block{animation:float 5.3s ease-in-out infinite alternate}
 @keyframes float{from{translate:0 1px}to{translate:0 -4px}}
 .hero{animation:enterHero .45s cubic-bezier(.21,.7,.27,1)}
 @keyframes enterHero{from{transform:translateY(12px);opacity:0}}
@@ -155,7 +152,7 @@
 #choicesList button{width:100%}
 body.transferring #busy{top:auto;bottom:8px;max-width:70vw;padding:6px 12px}
 body.transferring #page.inner{padding-bottom:85px}
-body.transferring #page.home{padding-bottom:64px}
+body.transferring:not(.opening) #page.home{padding-bottom:64px}
 .wardrobe section{gap:14px;min-width:0}
 .wardrobe section h2{overflow-wrap:anywhere}
 

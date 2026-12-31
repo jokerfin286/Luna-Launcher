@@ -49,3 +49,7 @@ The integration tests exercise profile persistence, local files, server validati
 ## Per-user Windows installer
 
 Run `.\src\BuildInstaller.ps1` from the repository root. This rebuilds Luna, verifies the WiX 3.14.1 binaries ZIP in `src\.build` and emits a Russian x64 MSI in `build`. WiX ICE91 warnings reflect the intentional per-user target. Keep the UpgradeCode stable across releases. Check the installed file list against `licenses` and the launcher built in the same invocation. The MSI installs a Start menu shortcut and keeps application data outside the installation tree.
+
+## Compatibility check
+
+Use Windows PowerShell 5.1 and `.\tools\VerifyRollback.ps1 -Previous <path-to-trusted-2.1.1-Luna.exe> -Current .\build\Luna.exe`. The script loads the library types from both assemblies, creates isolated data in the temporary directory and checks profile, effect and world preservation in both directions. This does not exercise Windows installer registration or real gameplay.

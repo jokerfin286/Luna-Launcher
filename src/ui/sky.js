@@ -27,7 +27,7 @@ function setScene() {
       if(key!==landscapeKey)return;
       const parent=$('#scenes');
       const old=Array.from(parent.children);
-      parent.append(layer);
+      parent.append(layer);shadeScene(layer);
       requestAnimationFrame(()=>requestAnimationFrame(()=>layer.classList.add('visible')));
       setTimeout(()=>old.forEach(n=>{if(n.tagName==='VIDEO')n.pause();n.remove()}),850);
       syncMotion();

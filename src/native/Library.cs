@@ -46,6 +46,7 @@ namespace Luna
         public string current, accent = "violet";
         public bool still, minimize, automaticBackup=true;
         public List<string> favorites=new List<string>();
+        public Dictionary<string,string> resume=new Dictionary<string,string>();
         public List<string> favoriteServers=new List<string>();
         public List<Profile> profiles = new List<Profile>();
         public List<Server> servers = new List<Server>();
@@ -105,6 +106,7 @@ namespace Luna
                 || data.profiles.Select(p => p.id).Distinct().Count()!=data.profiles.Count
                 || data.memory < 1 || data.memory > 32 || data.servers == null)
                 throw new Rule("Не удалось прочитать библиотеку.");
+            if(data.resume==null)data.resume=new Dictionary<string,string>();
             foreach (Profile p in data.profiles) {
                 if (!Regex.IsMatch(p.id, @"^[a-f0-9]{32}\z")) throw new Rule("Неверный ID сборки.");
                 Validate(p.name, p.loader, p.version, p.icon);
@@ -214,7 +216,17 @@ namespace Luna
             string folder=Dir(p,"saves");
             if (!Directory.Exists(folder)) return Enumerable.Empty<DirectoryInfo>();
             return new DirectoryInfo(folder).EnumerateDirectories().Where(d=>!d.Attributes.HasFlag(FileAttributes.ReparsePoint)
-                && File.Exists(Path.Combine(d.FullName,"level.dat"))).OrderByDescending(d=>d.LastWriteTimeUtc);
+                && File.Exists(Path.Combine(d.FullName,"level.dat"))).OrderByDescending(d=>File.GetLastWriteTimeUtc(Path.Combine(d.FullName,"level.dat")));
+        }
+        public void RememberGame(string server,string world,DateTime since)
+        {
+            if(String.IsNullOrEmpty(server) && String.IsNullOrEmpty(world)){
+                var latest=Worlds(Current).FirstOrDefault();
+                if(latest==null || File.GetLastWriteTimeUtc(Path.Combine(latest.FullName,"level.dat"))<since)return;
+                world=latest.Name;
+            }
+            State.resume[Current.id]=String.IsNullOrEmpty(server)?"world:"+world:"server:"+server;
+            Save();
         }
         public IEnumerable<FileInfo> Shots(Profile p)
         {

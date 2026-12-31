@@ -82,10 +82,11 @@ function settingsDialog() {
       `<label title="${name}" data-accent="${key}"><input type="radio" name="theme" value="${key}" aria-label="${name}" ${config.accent===key?'checked':''}><span></span></label>`).join('')}</div></fieldset>
     ${check('minimize','Свернуть Luna при запуске игры',config.minimize)}
     ${check('still','Уменьшить движение',config.still)}${check('autoBackup','Копировать миры перед игрой',config.automaticBackup)}
-    <details class="fold"><summary>Discord и обновления</summary><div>
+    <details class="fold" ${newVersion?'open':''}><summary>Discord и обновления</summary><div>
     ${check('discordEnabled','Показывать активность в Discord',!integrations.discordDisabled)}
     <p class="hint">Luna подключается к настольному Discord автоматически. Версия Minecraft видна только во время игры.</p>
-    ${deployed?check('updates','Автообновление ClickOnce',integrations.autoUpdate):'<p class="hint">Портативная версия. Для обновления замените закрытый EXE новой сборкой.</p>'}
+    ${check('updates',deployed?'Автообновление ClickOnce':'Проверять GitHub при запуске',integrations.autoUpdate!==false)}
+    ${!deployed?releasePanel():''}
     </div></details><div class="location"><h3>Библиотека · свободно ${data.free} ГБ</h3><p class="path">${esc(data.root)}</p>
       ${btn('location','Выбрать папку','folder-input','smallBtn')}
       ${data.standard?'':btn('defaultLocation','По умолчанию','rotate-ccw','smallBtn')}
@@ -108,10 +109,13 @@ function accountDialog(playArgs) {
 }
 function onEvent(e) {
   if(e.eventName==='notice')notify(e.text,true);
-  if(e.eventName==='progress' && $('#busy span')) $('#busy span').textContent=e.text;
-  if(e.eventName==='finished')showBusy('Сохранение истории сборки…');
+  if(e.eventName==='progress' && $('#busy span')){
+    $('#busy span').textContent=e.text;
+    if(document.body.classList.contains('opening'))launchStatus(e.text);
+  }
+  if(e.eventName==='finished'){launchStatus('Сохранение…');showBusy('Сохранение статистики…');}
   if(e.eventName==='running') {
-    document.body.classList.remove('opening');document.body.classList.add('playing');syncMotion();showBusy('Minecraft запущен');
+    document.body.classList.remove('opening');document.body.classList.add('playing');syncMotion();launchStatus('В игре');showBusy('Minecraft запущен');
     $('#busy').innerHTML=icon('gamepad-2')+'<span>Игра запущена · '+esc(profile.name)+'</span>'+btn('min','Свернуть','minus','subtle');
   }
   if(e.eventName==='loginCode') {
@@ -143,6 +147,7 @@ async function longAction(action,args,text) {
   browsing=['install','importPack','play'].includes(action);
   document.body.classList.toggle('opening',action==='play');
   showBusy(text,true);
+  if(action==='play'){$('#toast').hidden=true;launchStatus('Подготовка…');}
   try {
     const response=await transfer(action,args,text);
     if(modal.open && !browsing) modal.close();
@@ -155,6 +160,7 @@ async function longAction(action,args,text) {
   } finally {
     if(modal.dataset.auth) {delete modal.dataset.auth; modal.close();}
     document.body.classList.remove('playing','opening');syncMotion();done();
+    if(action==='play')launchStatus('');
   }
 }
 async function play(args={}) {
@@ -239,7 +245,7 @@ async function dispatch(action,value) {
     }
     case 'location': case 'defaultLocation': return mutate(action,{},'Библиотека открыта.','home');
     case 'about':
-      return showModal('Luna 2.1.1',`<p>Независимый лаунчер для Minecraft Java Edition на Windows.</p><p>Запуск и вход через PortableMC 5.0.6. Поиск модов — Modrinth.</p>
+      return showModal('Luna 2.2.0',`<p>Независимый лаунчер для Minecraft Java Edition на Windows.</p><p>Запуск и вход через PortableMC 5.0.6. Поиск модов — Modrinth.</p>
         <p class="hint">Luna не является официальным продуктом Minecraft. Проект не связан с Mojang или Microsoft и не одобрен ими.</p>`,btn('link','PortableMC','external-link','secondary','engine')+btn('link','Minecraft','external-link','secondary','minecraft'));
     case 'account': return accountDialog(null);
     case 'login': {
@@ -256,7 +262,11 @@ async function dispatch(action,value) {
     case 'refresh':return mutate('refresh',{},'Список обновлён.');
     case 'jars': return showModal('Локальные моды',`<p>Выберите JAR-файлы для ${profile.loader} ${profile.version}. Luna скопирует их в папку сборки и проверит наличие описания загрузчика.</p><p class="hint">Проверьте версию игры и зависимости. Устанавливайте только моды, источникам которых доверяете.</p>`, cancelBtn+okButton('chooseJars','Выбрать файлы'));
     case 'chooseJars': return mutate('jars',{},'Файлы добавлены в сборку.');
-    case 'toggle': return mutate('toggle',{file:value});
+    case 'toggle': return toggleMod(value);
+    case 'undo': return runUndo();
+    case 'releaseCheck': return checkRelease();
+    case 'releasePage': return call('releasePage',{id:value});
+    case 'instanceFolder': return call('open',{id:value});
     case 'resolve': return contentKind==='mod'?prepareMod(value):contentDialog(value);
     case 'install': return longAction('install',{id:value},'Загрузка модов…');
     case 'previous': case 'next':
@@ -303,6 +313,7 @@ async function boot() {
     setData(await call('init'));
     render();
     $('#boot').hidden=true;
+    if(!deployed && integrations.autoUpdate!==false)checkRelease();
   } catch(err) {
     $('#boot').textContent=err.message;
   }

@@ -1,0 +1,32 @@
+#top nav{position:relative;isolation:isolate}
+#navTrack{position:absolute;left:0;top:0;height:100%;border-radius:12px;background:rgba(var(--accentRGB),.19);z-index:-1;pointer-events:none;transition:transform .26s cubic-bezier(.2,.8,.25,1),width .26s}
+#top .nav[aria-current]{background:none;box-shadow:none}
+#landscape:after{background:radial-gradient(ellipse 52% 43% at 39% 39%,rgba(7,5,21,var(--shadeStrength,.15)),transparent)}
+body.inside #landscape:after{background:#100e21da}
+body:not(.quiet,.paused) .shortcut:is(:hover,:focus-visible) .item{transform:perspective(220px) translateY(-4px) rotateX(var(--tiltX,5deg)) rotateY(var(--tiltY,-7deg)) scale(1.075)}
+.quiet .shortcut:hover .item{transform:none}
+.play:disabled{opacity:1;font-size:14px;cursor:default;transform:none;filter:none;padding:0 10px}
+.play:disabled:before{display:none}
+.play span,.continueWorld span,#quickResults span,#instanceMenu strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play progress{position:absolute;bottom:0;left:0;height:5px;width:100%;accent-color:white}
+.play progress::-webkit-progress-bar{background:#170d383d}
+.play progress::-webkit-progress-value{background:#ffffffdb;transition:width .25s}
+#toast .btn{pointer-events:auto;color:var(--accent)}
+.sideFoot .updateReady{position:relative}
+.updateReady:after{content:"";position:absolute;right:9px;top:6px;border-radius:50%;width:7px;height:7px;background:var(--accent);box-shadow:0 0 8px var(--a)}
+#releasePanel summary{margin-top:11px;cursor:pointer;color:var(--muted);font-size:13px}
+#releasePanel p{margin:6px 0}
+#instanceMenu{position:fixed;z-index:10;width:212px;background:#1a172dfc;padding:7px;border-radius:15px;box-shadow:0 10px 36px #0006;border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr)}
+#instanceMenu strong{font-size:13px;padding:8px;color:var(--muted)}
+#instanceMenu button,#quickResults button{justify-content:flex-start;height:39px;font-size:13px;gap:10px;padding:0 10px;text-align:left}
+#quickResults{max-height:min(47vh,375px);overflow:auto}
+#quickResults button{width:100%}
+#quickResults small{margin-left:auto;white-space:nowrap}
+#quickResults .chosen{background:rgba(var(--accentRGB),.2)}
+#quickResults .icon{color:var(--accent);flex:none}
+.quiet #navTrack{transition:none}
+#quickInput{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#100e2188;color:inherit;width:100%}
+body.opening:not(.inside) #busy{display:none}
+.launch .cancelLaunch{align-self:center;background:#15102dbd;border:1px solid var(--line);width:38px;height:38px}
+.launch .cancelLaunch:hover{background:#672641}
+body.opening .hero,body.opening .quick{animation:none}

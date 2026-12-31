@@ -20,7 +20,7 @@ function home() {
         </button>
         ${tool('open','folder','Открыть папку этой сборки','','folder')}
       </div>
-      ${data.worlds.length?btn('joinWorld','Продолжить · '+data.worlds[0].name,'play','continueWorld',data.worlds[0].name):''}
+      ${continueGame()}
     </div>
     <section class="quick">
       <div class="quickTitle"><h2>Быстрый доступ</h2>${btn('theme',scenery[profile.theme]||'Пейзаж','palette','smallBtn sceneButton')}${tool('refresh','refresh-cw','Обновить содержимое')}</div>
@@ -49,7 +49,7 @@ function mods() {
   if(profile.loader==='Vanilla') return head+vanilla();
   if(!data.mods.length) return head+empty('Добавьте первый мод','В каталоге уже выбран ваш загрузчик и версия игры. Можно также добавить JAR-файлы с компьютера.',0,btn('nav','Перейти в каталог','compass','primary','catalog'));
   return head+`<p class="hint">Включено ${enabledMods()} из ${data.mods.length}. Изменения применятся при следующем запуске.</p><div class="rows">${data.mods.map(m=>`
-    <article class="row"><span class="tile">${icon('puzzle')}</span>
+    <article class="row" data-mod="${esc(m.file)}"><span class="tile">${icon('puzzle')}</span>
       <div class="grow"><h3 title="${esc(m.title)}">${esc(m.title)}</h3><small title="${esc(m.file)}">${esc(m.file)}</small></div>
       ${m.project?tool('openProject','external-link','Страница на Modrinth',m.project):''}
       <button class="switch" ${href('toggle',m.file)} aria-label="${esc(m.title)}" role="switch" aria-checked="${m.enabled}"></button>

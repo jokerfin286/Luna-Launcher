@@ -132,6 +132,16 @@ namespace Luna
             var world=Directory.CreateDirectory(Path.Combine(lib.Dir(lib.Current,"saves"),"Test Мир 1"));
             File.WriteAllText(Path.Combine(world.FullName,"level.dat"),"fixture");
             Expect(Engine.Arguments(lib,"Example",null,"Test Мир 1").Contains("--join-world=\"Test Мир 1\""),"quick play with Unicode world name");
+            lib.RememberGame("example.org:25566",null,DateTime.UtcNow);
+            Expect(new Library(root).State.resume[first.id]=="server:example.org:25566","server resume persists");
+            lib.RememberGame(null,null,DateTime.UtcNow.AddSeconds(-20));
+            Expect(lib.State.resume[first.id]=="world:Test Мир 1" && lib.State.resume.Count==1,"recent world overrides server in this profile");
+            var current=new Version("2.2.0.0");
+            Expect(Releases.Newer(new Releases.ReleaseInfo{tag_name="v2.10.0"},current)=="2.10.0","numeric update ordering");
+            Expect(Releases.Newer(new Releases.ReleaseInfo{tag_name="v2.2.0"},current)==null && Releases.Newer(new Releases.ReleaseInfo{tag_name="v2.1.1"},current)==null,"no downgrade notification");
+            Reject(()=>Releases.Newer(new Releases.ReleaseInfo{tag_name="v2.3.0",prerelease=true},current),"ignore previews");
+            Reject(()=>Releases.Newer(new Releases.ReleaseInfo{tag_name="v3.0.0/extra"},current),"invalid release tag");
+            Expect(Releases.Page("previous").EndsWith("/tag/v2.1.1") && Releases.Page("other").EndsWith("/latest"),"fixed release links");
             string pictures=lib.Dir(lib.Current,"screenshots");
             Directory.CreateDirectory(pictures);
             using(var bmp=new Bitmap(4,4)) bmp.Save(Path.Combine(pictures,"shot.png"),System.Drawing.Imaging.ImageFormat.Png);
@@ -217,6 +227,7 @@ namespace Luna
             await CheckPresence(null);
             await CheckPresence("1.21.1");
             if(!network) return;
+            Expect(await Releases.Latest()!=null,"public GitHub release endpoint");
             var avatar=Json.Write(await Catalog.Avatar("Steve",null));
             Expect(avatar.Contains("data:image/png;base64,") && avatar.Contains("cape"),"live public profile textures without session access");
             var versions=await Catalog.Versions();

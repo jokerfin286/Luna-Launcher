@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 
 [assembly: AssemblyTitle("Luna Launcher")]
 [assembly: AssemblyProduct("Luna Launcher")]
-[assembly: AssemblyVersion("2.1.1.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 
 namespace Luna
 {
@@ -85,7 +85,7 @@ namespace Luna
                     Directory.CreateDirectory(Tools);
                     Extract("WebView2Loader.dll"); Extract("portablemc.exe");
                     foreach(string name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
-                        if(name.StartsWith("ui/",StringComparison.Ordinal))Extract(name,"web211/"+name.Substring(3));
+                        if(name.StartsWith("ui/",StringComparison.Ordinal))Extract(name,"web220/"+name.Substring(3));
                     AppDomain.CurrentDomain.AssemblyResolve+=Resolve;
                     ShowWindow();
                 } catch(Exception ex) {

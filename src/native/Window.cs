@@ -34,6 +34,7 @@ namespace Luna
         Pack pack;
         string busy;
         CancellationTokenSource download;
+        bool cancelLaunch;
         bool closeWhenDone;
         public Window()
         {
@@ -96,7 +97,7 @@ namespace Luna
                 core.NewWindowRequested+=(s,a)=>{a.Handled=true;};
                 core.PermissionRequested+=(s,a)=> {a.State=CoreWebView2PermissionState.Deny;};
                 core.DownloadStarting+=(s,a)=>{a.Cancel=true;};
-                core.SetVirtualHostNameToFolderMapping("luna.invalid",Path.Combine(Program.Tools,"web211"),CoreWebView2HostResourceAccessKind.DenyCors);
+                core.SetVirtualHostNameToFolderMapping("luna.invalid",Path.Combine(Program.Tools,"web220"),CoreWebView2HostResourceAccessKind.DenyCors);
                 foreach(string route in new[]{"wall","skin"})
                     core.AddWebResourceRequestedFilter(Origin+route+"*",CoreWebView2WebResourceContext.All);
                 core.WebResourceRequested+=(s,a)=>{
@@ -129,6 +130,7 @@ namespace Luna
             e.Cancel=true;
             if(engine.Running) { WindowState=FormWindowState.Minimized; return; }
             closeWhenDone=true;
+            if(busy=="play")cancelLaunch=true;
             if(download!=null) download.Cancel();
             if(busy=="login" || busy=="play") engine.Cancel();
         }
@@ -200,6 +202,7 @@ namespace Luna
                     case "min": WindowState=FormWindowState.Minimized; return;
                     case "max": MaximizedBounds=Screen.FromControl(this).WorkingArea; WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized; return;
                     case "cancel":
+                        if(busy=="play")cancelLaunch=true;
                         if(download!=null) download.Cancel();
                         if(busy=="login" || busy=="play") engine.Cancel(); break;
                     case "openLogin":
@@ -207,9 +210,11 @@ namespace Luna
                         else throw new Rule("Срок действия кода истёк.");
                         break;
                     case "openProject": Browse("https://modrinth.com/"+(Catalog.Types.Contains(q.kind)?q.kind:"mod")+"/"+Catalog.Id(q.id)); break;
+                    case "releaseCheck":result=await Releases.Latest();break;
+                    case "releasePage":Browse(Releases.Page(q.id));break;
                     case "link": Browse(q.id=="engine"?"https://github.com/theorzr/portablemc":"https://www.minecraft.net/"); break;
                     case "open":
-                        string path=q.section=="library"?Path.Combine(lib.Root,"instances"):lib.Dir(lib.Current,q.section??"");
+                        string path=q.section=="library"?Path.Combine(lib.Root,"instances"):lib.Dir(String.IsNullOrEmpty(q.id)?lib.Current:lib.ById(q.id),q.section??"");
                         Directory.CreateDirectory(path);
                         Browse(path); break;
                     case "capeTexture": result=await Task.Run(()=>Catalog.Texture(new Catalog.Asset{url="https://textures.minecraft.net/texture/"+q.id}));break;
@@ -277,7 +282,8 @@ namespace Luna
                     lib.Save();break;
                 case "detach": lib.Detach(q.id); break;
                 case "server": lib.AddServer(q.name,q.address); break;
-                case "removeServer": cfg.servers.RemoveAll(s=>s.address==q.address); cfg.favoriteServers.Remove(q.address); lib.Save(); break;
+                case "removeServer": foreach(var key in cfg.resume.Where(x=>x.Value=="server:"+q.address).Select(x=>x.Key).ToList())cfg.resume.Remove(key);
+                    cfg.servers.RemoveAll(s=>s.address==q.address); cfg.favoriteServers.Remove(q.address); lib.Save(); break;
                 case "settings":
                     if(q.number<1 || q.number>32 || !new[]{"violet","mint","rose","sky"}.Contains(q.accent)) throw new Rule("Проверьте параметры.");
                     bool statusChanged=integrations.discordDisabled!=q.discordDisabled;
@@ -333,12 +339,17 @@ namespace Luna
                 case "login": await engine.Login(lib); break;
                 case "logout": await engine.Logout(lib); break;
                 case "play":
+                    cancelLaunch=false;
                     try {
                         if(cfg.automaticBackup && lib.Worlds(lib.Current).Any()) {
                             Status(new {eventName="progress",text="Копирование миров…"});
                             await Task.Run(()=>Tools.Backup(lib,true));
                         }
+                        if(cancelLaunch)throw new OperationCanceledException();
+                        var since=DateTime.UtcNow;
                         await Journal.TrackPlay(lib,()=>engine.Play(lib,q.address,q.world));
+                        try{await Task.Run(()=>lib.RememberGame(q.address,q.world,since));}
+                        catch(Exception){lib.Notice="Не удалось сохранить последний мир или сервер.";}
                         Status(new {eventName="finished"});
                     }
                     finally {

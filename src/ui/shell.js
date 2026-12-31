@@ -59,13 +59,14 @@ bridge?.addEventListener('message',({data:reply})=>{
   pending.delete(reply.serial);
   if (reply.error) task.reject(Error(reply.error)); else task.resolve(reply.result);
 });
-function notify(message, error=false) {
+function notify(message, error=false, undo=null) {
+  undoLast=undo;
   const box=$('#toast');
-  box.innerHTML=icon(error?'circle-alert':'circle-check')+'<span>'+esc(message)+'</span>'+tool('dismiss','x','Закрыть');
+  box.innerHTML=icon(error?'circle-alert':'circle-check')+'<span>'+esc(message)+'</span>'+(undo?btn('undo','Отменить','','smallBtn'):'')+tool('dismiss','x','Закрыть');
   box.className=error?'error':'';
   box.hidden=false;
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>box.hidden=true,error?7400:3400);
+  toastTimer=setTimeout(()=>box.hidden=true,undo?6500:error?7400:3400);
 }
 function report(err) { notify(err.message || 'Не удалось выполнить действие.',true); }
 function showModal(title,content,actions='',wide=false) {
@@ -110,6 +111,7 @@ function nav(name,title,glyph) {
 }
 let shellConfig;
 function drawShell() {
+  closeMenu();
   if(shellConfig===config){
     for(const button of document.querySelectorAll('#top nav .nav')){
       const active=button.dataset.value===page||(page==='mods'&&button.dataset.value==='catalog');
@@ -120,7 +122,7 @@ function drawShell() {
   shellConfig=config;
   $('#sidebar').innerHTML=`
     <div class="brand"><img src="assets/luna.svg" alt="">Luna</div>
-    <button class="sideLabel" ${href('nav','library')} title="Открыть библиотеку сборок">Мои сборки <span>${config.profiles.length} ${icon('chevron-right')}</span></button>
+    <button class="sideLabel" ${href('nav','library')} title="Открыть библиотеку сборок · Быстрый поиск Ctrl+K">Мои сборки <span>${config.profiles.length} ${icon('chevron-right')}</span></button>
     <div id="profiles">${ordered().map(p=>`<div draggable="true" data-key="${p.id}" class="profile ${p.id===profile.id?'current':''}">
       <button class="choose" ${href('select',p.id)} title="${esc(p.name)}" aria-pressed="${p.id===profile.id}">
         ${profileIcon(p)}<span><strong>${p.favorite?icon("star","lit"):""}${esc(p.name)}</strong><small>${p.loader} · ${p.version}</small></span>
@@ -133,14 +135,14 @@ function drawShell() {
       <button ${href('nav','vault')} title="Копии и диагностика">${icon('archive')}Копии и проверка</button>
       <button ${href('nav','downloads')} title="Загрузки">${icon('download')}Загрузки</button>
       <button title="Настройки" ${href('settings')}>${icon('settings')}Настройки</button>
-      <button class="about" ${href('about')}>Luna 2.1.1 ${icon('info')}</button>
+      <button class="about" ${href('about')}>Luna 2.2.0 ${icon('info')}</button>
     </div>`;
-  $('#top').innerHTML=`<nav>${nav('home','Главная','house')}${nav('library','Сборки','layers-3')}${nav('versions','Версии','boxes')}${nav('catalog','Каталог','compass')}${nav('servers','Серверы','server')}</nav>
+  $('#top').innerHTML=`<nav><i id="navTrack" aria-hidden="true"></i>${nav('home','Главная','house')}${nav('library','Сборки','layers-3')}${nav('versions','Версии','boxes')}${nav('catalog','Каталог','compass')}${nav('servers','Серверы','server')}</nav>
     <div class="space"></div><button class="account" ${href('account')} title="${esc(account||'Войти через Microsoft')}">${account?icon('user-round'):ms}<span>${esc(account||'Войти')}</span>${account?icon('chevron-down'):''}</button>
     <div class="windowTools">${tool('min','minus','Свернуть')}${tool('max','square','Развернуть или восстановить')}${tool('close','x','Закрыть')}</div>`;
   $('#layout').hidden=false;
   $('.current')?.scrollIntoView({block:'nearest'});
-  wireDrag();
+  wireDrag();markUpdate();moveTrack();
 }
 function render(reset=true) {
   requestEpoch++;
@@ -150,16 +152,17 @@ function render(reset=true) {
   screen.className=page==='home'?'home':'inner';
   screen.innerHTML=({home,mods,catalog,worlds,shots,servers,library,versions,wardrobe,vault,downloads})[page]();
   setScene();
-  afterPage();
+  afterPage();syncQuick();
   screen.scrollTop=pos;
   if(page==='catalog') loadCatalog();
   if(page==='shots') loadShots();
 }
-function navigate(to) {
+function navigate(to,query=null) {
   $('#toast').hidden=true;
   if(to==='catalog' && profile.loader==='Vanilla' && contentKind==='mod')contentKind='modpack';
   if(to==='wardrobe'&&page!==to){wardrobeMode='profile';previewLocal=false;capeChoice='current';}
   if(to!==page) {catalogText='';catalogOffset=0;libraryQuery='';groupFilter='';}
+  if(to==='catalog'&&query!==null){catalogText=query;catalogOffset=0;}
   observer?.disconnect();
   page=to;
   render();

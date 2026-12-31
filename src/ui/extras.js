@@ -59,7 +59,7 @@ async function contentDialog(id){
 async function extraAction(action,value){
   switch(action){
     case 'goProfile':return dispatch('select',value);
-    case 'star':return mutate('star',{id:value});
+    case 'star':return favoriteChange('star',{id:value});
     case 'theme':return themeDialog();
     case 'applyTheme':return mutate('setTheme',{theme:$('input[name=scenery]:checked').value,effect:selectedEffect()});
     case 'wall':return mutate('wall',{},'Фон обновлён.');
@@ -101,7 +101,7 @@ async function extraAction(action,value){
     case 'filterVersion':filterType=value;versionLimit=40;return render();
     case 'reloadVersions':versionCache=null;return drawVersions();
     case 'sortVersions':newest=!newest;return render();
-    case 'favoriteVersion':return mutate('favoriteVersion',{version:value});
+    case 'favoriteVersion':return favoriteChange('favoriteVersion',{version:value});
     case 'moreVersions':versionLimit+=60;return drawVersions();
     case 'useVersion':return profileDialog('',value);
     case 'category':contentKind=value;catalogText='';catalogOffset=0;return render();
@@ -125,7 +125,7 @@ async function extraAction(action,value){
     case 'backups':return call('backups');
     case 'restorePrompt':return showModal('Восстановить в новую сборку',`<label>Название<input id="restoreName" autofocus maxlength="40" value="${esc(profile.name.slice(0,20))} · восстановлено"></label><p>${value.startsWith('worlds-')?'Эта копия содержит только миры. Перед запуском верните нужные моды.':'Текущая сборка останется без изменений.'}</p>`,cancelBtn+okButton('restore','Восстановить',value));
     case 'restore':return mutate('restore',{file:value,name:$('#restoreName').value.trim()},'Восстановлено.','home');
-    case 'favoriteServer':return mutate('favoriteServer',{address:value});
+    case 'favoriteServer':return favoriteChange('favoriteServer',{address:value});
     case 'status':{
       const row=[...document.querySelectorAll('[data-action=status]')].find(x=>x.dataset.value===value);
       const label=row.closest('.row').querySelector('.serverStatus');

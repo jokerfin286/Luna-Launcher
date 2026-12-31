@@ -36,6 +36,14 @@ namespace Luna
                 await WaitFor("document.querySelector('.play')");
                 await Eval("window.uiErrors=[];addEventListener('error',e=>uiErrors.push(e.message));addEventListener('unhandledrejection',()=>uiErrors.push('rejection'))");
                 await CapturePage("home");
+                await Eval("quickSearch();document.querySelector('#quickInput').value='1.21';document.querySelector('#quickInput').oninput()");
+                await WaitFor("document.querySelector('#quickResults button')");
+                await CapturePage("quick");
+                await Eval("modal.close();instanceMenu(document.querySelector('.profile'),110,140);document.querySelector('#instanceMenu [data-action=star]').click()");
+                await WaitFor("profile.favorite && !locked && document.querySelector('[data-action=undo]')");
+                await Eval("document.querySelector('[data-action=undo]').click()");
+                await WaitFor("!profile.favorite && !locked");
+                await Eval("document.querySelector('[data-action=dismiss]').click()");
                 await Eval("document.querySelector('[data-action=max]').click()");
                 await Task.Delay(500);
                 if(WindowState!=FormWindowState.Maximized)throw new Exception("Maximize failed");
@@ -124,6 +132,8 @@ namespace Luna
                     await Eval("document.querySelector('[data-action=toggle]').click()");
                     await WaitFor("data.mods.length===1 && !data.mods[0].enabled && !locked");
                     await CapturePage("installed");
+                    await Eval("document.querySelector('[data-action=undo]').click()");
+                    await WaitFor("data.mods.length===1 && data.mods[0].enabled && !locked");
                 }
                 await Eval("document.querySelector('[data-value=servers]').click();document.querySelector('[data-action=newServer]').click()");
                 await CapturePage("server");
